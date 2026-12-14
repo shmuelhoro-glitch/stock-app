@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="מחשבון עסקאות">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>מחשבון עסקאות מניות</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1f2933;
+    --muted: #6b7680;
+    --line: #e4e8ec;
+    --brand: #0f766e;
+    --brand-dark: #0b5a54;
+    --profit: #15803d;
+    --profit-bg: #ecfdf3;
+    --loss: #b91c1c;
+    --loss-bg: #fef2f2;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Rubik", "Heebo", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  header h1 { font-size: 1.45rem; margin: 4px 0 2px; }
+  header p { margin: 0 0 18px; color: var(--muted); font-size: .92rem; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .06);
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 4px; }
+  .field { margin-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .input-wrap { position: relative; }
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 1.05rem;
+    padding: 11px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfd;
+    color: var(--text);
+    transition: border-color .15s;
+  }
+  input:focus { outline: none; border-color: var(--brand); background: #fff; }
+  input.num { direction: ltr; text-align: right; }
+  .suffix {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none; font-size: .95rem;
+  }
+  .has-suffix input { padding-left: 34px; }
+  .error { color: var(--loss); font-size: .88rem; min-height: 1.2em; margin: -4px 0 8px; }
+
+  .buttons { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  button {
+    font: inherit; font-weight: 700; font-size: 1.05rem;
+    border: none; border-radius: 10px; padding: 13px; cursor: pointer;
+  }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:active { background: var(--brand-dark); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--line); }
+
+  dl { margin: 0; }
+  .line { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); gap: 12px; }
+  .line:last-child { border-bottom: none; }
+  dt { color: var(--muted); font-size: .93rem; }
+  dd { margin: 0; font-weight: 600; direction: ltr; unicode-bidi: plaintext; white-space: nowrap; }
+  .line.total dt { color: var(--text); font-weight: 700; }
+  .line.total dd { font-size: 1.12rem; }
+
+  .highlight { border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .highlight .big { font-size: 1.35rem; font-weight: 800; direction: ltr; }
+  .highlight .pct { font-size: .95rem; font-weight: 600; direction: ltr; }
+  .profit .highlight { background: var(--profit-bg); color: var(--profit); }
+  .loss .highlight { background: var(--loss-bg); color: var(--loss); }
+  .profit .dot { background: var(--profit); }
+  .loss .dot { background: var(--loss); }
+  .buy .dot { background: var(--brand); }
+
+  .stock-title { text-align: center; font-weight: 700; font-size: 1.1rem; margin: 6px 0 12px; }
+  .notes { font-size: .85rem; color: var(--muted); padding: 0 4px; }
+  .notes ul { margin: 6px 0 0; padding-inline-start: 18px; }
+  .saved-note { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 8px; }
+  .hidden { display: none; }
+
+  .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 6px; }
+  .label-row label { margin: 0; }
+  .seg { display: inline-flex; background: #eef1f4; border-radius: 8px; padding: 2px; }
+  .seg button {
+    font-size: .8rem; font-weight: 600; padding: 3px 9px; border-radius: 6px;
+    background: transparent; color: var(--muted);
+  }
+  .seg button.on { background: #fff; color: var(--brand); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+
+  .switch { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 14px; cursor: pointer; font-weight: 400; }
+  .switch input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
+  .switch small { display: block; color: var(--muted); font-size: .8rem; }
+  .sub { font-size: .8rem; color: var(--muted); font-weight: 400; margin-inline-start: 4px; }
+  .tax { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>מחשבון עסקאות מניות</h1>
+    <p>הזינו פרטי קנייה וקבלו יעד רווח, עצירת הפסד ועמלות מדויקות.</p>
+  </header>
+
+  <form id="form" class="card" novalidate>
+    <div class="field">
+      <label for="name">שם המניה</label>
+      <input id="name" type="text" placeholder="לדוגמה: טבע" autocomplete="off">
+    </div>
+    <div class="row">
+      <div class="field">
+        <div class="label-row">
+          <label for="price">מחיר קנייה</label>
+          <div class="seg" role="group" aria-label="יחידת מחיר">
+            <button type="button" data-unit="ils" class="on">₪</button>
+            <button type="button" data-unit="ag">אג׳</button>
+          </div>
+        </div>
+        <div class="input-wrap has-suffix">
+          <input id="price" class="num" type="text" inputmode="decimal" placeholder="0.00">
+          <span class="suffix" id="priceSuffix">₪</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="qty">כמות מניות</label>
+        <input id="qty" class="num" type="text" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="profitPct">רווח רצוי</label>
+        <div class="input-wrap has-suffix">
+          <input id="profitPct" class="num" type="text" inputmode="decimal" value="5">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="lossPct">הפסד מקסימלי</label>
+        <div class="input-wrap has-suffix">
+          <input id="lossPct" class="num" type="text" inputmode="decimal" value="5">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="netMode">
+      <span>האחוזים נטו (אחרי עמלות)
+        <small>מחיר היעד יחושב כך שהרווח / ההפסד הנקי יהיה בדיוק האחוז שהוזן</small>
+      </span>
+    </label>
+    <div class="error" id="error" role="alert"></div>
+    <div class="buttons">
+      <button type="submit" class="btn-primary">חשב</button>
+      <button type="button" class="btn-ghost" id="reset">איפוס</button>
+    </div>
+  </form>
+
+  <section id="results" class="hidden" aria-live="polite">
+    <div class="stock-title" id="stockTitle"></div>
+
+    <div class="card buy">
+      <h2><span class="dot"></span>סיכום קנייה</h2>
+      <dl>
+        <div class="line"><dt>סכום קנייה (לפני עמלה)</dt><dd id="buyValue"></dd></div>
+        <div class="line"><dt>עמלת קנייה</dt><dd id="buyFee"></dd></div>
+        <div class="line total"><dt>סה"כ עלות כולל עמלה</dt><dd id="buyTotal"></dd></div>
+        <div class="line"><dt>מחיר איזון<span class="sub">(בלי רווח ובלי הפסד)</span></dt><dd id="breakeven"></dd></div>
+      </dl>
+    </div>
+
+    <div class="card profit">
+      <h2><span class="dot"></span>יעד רווח</h2>
+      <dl>
+        <div class="line total"><dt>מחיר מכירה למניה</dt><dd id="pPrice"></dd></div>
+        <div class="line"><dt>סכום מכירה (לפני עמלה)</dt><dd id="pValue"></dd></div>
+        <div class="line"><dt>עמלת מכירה</dt><dd id="pFee"></dd></div>
+      </dl>
+      <div class="highlight">
+        <span>רווח נקי</span>
+        <span><span class="big" id="pNet"></span> <span class="pct" id="pPct"></span></span>
+      </div>
+      <dl class="tax">
+        <div class="line"><dt>מס רווחי הון (25%)</dt><dd id="pTax"></dd></div>
+        <div class="line total"><dt>רווח נקי אחרי מס</dt><dd id="pAfterTax"></dd></div>
+      </dl>
+    </div>
+
+    <div class="card loss">
+      <h2><span class="dot"></span>עצירת הפסד</h2>
+      <dl>
+        <div class="line total"><dt>מחיר מכירה למניה</dt><dd id="lPrice"></dd></div>
+        <div class="line"><dt>סכום מכירה (לפני עמלה)</dt><dd id="lValue"></dd></div>
+        <div class="line"><dt>עמלת מכירה</dt><dd id="lFee"></dd></div>
+      </dl>
+      <div class="highlight">
+        <span>הפסד נקי</span>
+        <span><span class="big" id="lNet"></span> <span class="pct" id="lPct"></span></span>
+      </div>
+    </div>
+
+    <div class="notes">
+      <strong>הערות:</strong>
+      <ul>
+        <li>הרווח / ההפסד הנקי מחושב אחרי עמלת קנייה ועמלת מכירה.</li>
+        <li>עמלה: 0.07% משווי העסקה, ולא פחות מ-2.90 ₪ (הגבוה מביניהם).</li>
+        <li id="pctNote"></li>
+        <li>מחיר איזון: המחיר שבו המכירה מכסה את הקנייה ואת שתי העמלות.</li>
+        <li>מס רווחי הון: 25% מהרווח הנקי אחרי עמלות. הפסד אינו ממוסה, ואפשר לקזז אותו מול רווחים אחרים באותה שנה.</li>
+      </ul>
+    </div>
+    <div class="saved-note" id="savedNote"></div>
+  </section>
+</div>
+
+<script>
+  const FEE_RATE = 0.0007;   // 0.07%
+  const FEE_MIN = 2.9;       // ₪
+  const STORAGE_KEY = 'stockCalc.last';
+
+  const $ = id => document.getElementById(id);
+  const fmt = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = n => '₪' + fmt.format(n);
+  const pct = n => fmt.format(n) + '%';
+
+  // Round to agorot (2 decimals) – same precision a broker charges.
+  const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+  const fee = value => round2(Math.max(value * FEE_RATE, FEE_MIN));
+
+  function parseNum(str) {
+    if (str == null) return NaN;
+    const clean = String(str).replace(/,/g, '').trim();
+    return clean === '' ? NaN : Number(clean);
+  }
+
+  const TAX_RATE = 0.25;     // מס רווחי הון
+
+  // Round a price UP to a whole agora (0.01 ₪), so a net target is always met.
+  const ceilAgora = n => Math.ceil(n * 100 - 1e-9) / 100;
+
+  // Gross sale value whose proceeds after the sell fee equal `netProceeds`.
+  function grossForNet(netProceeds) {
+    let v = netProceeds + FEE_MIN;                      // minimum fee applies
+    if (v * FEE_RATE > FEE_MIN) v = netProceeds / (1 - FEE_RATE); // percentage fee applies
+    return v;
+  }
+
+  // `price` is always in ₪ here (agorot are converted before).
+  function calculate({ price, qty, profitPct, lossPct, netMode }) {
+    const buyValue = round2(price * qty);
+    const buyFee = fee(buyValue);
+    const buyTotal = round2(buyValue + buyFee);
+
+    const priceForNet = netProceeds => ceilAgora(grossForNet(netProceeds) / qty);
+
+    const side = targetPrice => {
+      const value = round2(targetPrice * qty);
+      const sellFee = fee(value);
+      const net = round2(value - sellFee - buyTotal);
+      return { price: targetPrice, value, fee: sellFee, net, netPct: net / buyTotal * 100 };
+    };
+
+    const profit = side(netMode
+      ? priceForNet(buyTotal * (1 + profitPct / 100))
+      : price * (1 + profitPct / 100));
+    profit.tax = profit.net > 0 ? round2(profit.net * TAX_RATE) : 0;
+    profit.afterTax = round2(profit.net - profit.tax);
+
+    const loss = side(netMode
+      ? priceForNet(buyTotal * (1 - lossPct / 100))
+      : price * (1 - lossPct / 100));
+
+    return { buyValue, buyFee, buyTotal, breakeven: priceForNet(buyTotal), profit, loss };
+  }
+
+  let unit = 'ils'; // 'ils' | 'ag'
+
+  function priceFmt(nIls) {
+    if (unit === 'ag') {
+      const ag = nIls * 100;
+      return fmt.format(ag) + ' אג׳';
+    }
+    // Show up to 4 decimals for cheap stocks, at least 2.
+    return '₪' + nIls.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: nIls < 10 ? 4 : 2 });
+  }
+
+  function render(input, r) {
+    $('stockTitle').textContent = input.name ? input.name : '';
+    $('buyValue').textContent = money(r.buyValue);
+    $('buyFee').textContent = money(r.buyFee);
+    $('buyTotal').textContent = money(r.buyTotal);
+    $('breakeven').textContent = priceFmt(r.breakeven);
+
+    $('pPrice').textContent = priceFmt(r.profit.price);
+    $('pValue').textContent = money(r.profit.value);
+    $('pFee').textContent = money(r.profit.fee);
+    $('pNet').textContent = (r.profit.net >= 0 ? '+' : '−') + money(Math.abs(r.profit.net));
+    $('pPct').textContent = '(' + pct(r.profit.netPct) + ')';
+    $('pTax').textContent = money(r.profit.tax);
+    $('pAfterTax').textContent = (r.profit.afterTax >= 0 ? '' : '−') + money(Math.abs(r.profit.afterTax));
+
+    $('pctNote').textContent = input.netMode
+      ? 'מצב נטו: מחירי היעד עוגלו כלפי מעלה לאגורה שלמה, כדי שהרווח הנקי יגיע לפחות לאחוז שהוזן וההפסד הנקי לא יעבור אותו.'
+      : 'האחוזים שהוזנו מחושבים על מחיר המניה. האחוז הנקי בפועל מחושב ביחס לעלות הכוללת (כולל עמלת קנייה), ולכן הוא נמוך מהאחוז שהוזן ברווח וגבוה ממנו בהפסד.';
+
+    $('lPrice').textContent = priceFmt(r.loss.price);
+    $('lValue').textContent = money(r.loss.value);
+    $('lFee').textContent = money(r.loss.fee);
+    $('lNet').textContent = '−' + money(Math.abs(r.loss.net));
+    $('lPct').textContent = '(' + pct(Math.abs(r.loss.netPct)) + ')';
+
+    $('results').classList.remove('hidden');
+  }
+
+  // Form values as typed (price in the selected unit).
+  function readForm() {
+    return {
+      name: $('name').value.trim(),
+      price: parseNum($('price').value),
+      qty: parseNum($('qty').value),
+      profitPct: parseNum($('profitPct').value),
+      lossPct: parseNum($('lossPct').value),
+      netMode: $('netMode').checked,
+      unit,
+    };
+  }
+
+  // Same values with the price converted to ₪ for the calculation.
+  const toIls = v => ({ ...v, price: v.unit === 'ag' ? v.price / 100 : v.price });
+
+  function setUnit(u) {
+    unit = u === 'ag' ? 'ag' : 'ils';
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.unit === unit));
+    $('priceSuffix').textContent = unit === 'ag' ? 'אג׳' : '₪';
+    $('price').placeholder = unit === 'ag' ? '0' : '0.00';
+  }
+
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.unit === unit) return;
+    // Convert the typed price so the value stays the same.
+    const p = parseNum($('price').value);
+    if (p > 0) $('price').value = String(+(b.dataset.unit === 'ag' ? p * 100 : p / 100).toFixed(4));
+    setUnit(b.dataset.unit);
+    if (!$('results').classList.contains('hidden')) $('form').requestSubmit();
+  }));
+
+  $('netMode').addEventListener('change', () => {
+    if (!$('results').classList.contains('hidden')) $('form').requestSubmit();
+  });
+
+  function validate(v) {
+    if (!(v.price > 0)) return 'יש להזין מחיר קנייה גדול מ-0';
+    if (!(v.qty > 0) || !Number.isInteger(v.qty)) return 'יש להזין כמות מניות (מספר שלם גדול מ-0)';
+    if (!(v.profitPct > 0)) return 'יש להזין אחוז רווח גדול מ-0';
+    if (!(v.lossPct > 0) || v.lossPct >= 100) return 'יש להזין אחוז הפסד בין 0 ל-100';
+    return '';
+  }
+
+  function fillForm(v) {
+    $('name').value = v.name || '';
+    $('price').value = v.price ?? '';
+    $('qty').value = v.qty ?? '';
+    $('profitPct').value = v.profitPct ?? 5;
+    $('lossPct').value = v.lossPct ?? 5;
+    $('netMode').checked = !!v.netMode;
+    setUnit(v.unit);
+  }
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = readForm();
+    const err = validate(v);
+    $('error').textContent = err;
+    if (err) { $('results').classList.add('hidden'); return; }
+
+    render(v, calculate(toIls(v)));
+    try {
+      const savedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...v, savedAt }));
+      showSaved(savedAt);
+    } catch (_) { /* storage unavailable */ }
+    document.activeElement.blur();
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  $('reset').addEventListener('click', () => {
+    fillForm({});
+    $('error').textContent = '';
+    $('results').classList.add('hidden');
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function showSaved(iso) {
+    const d = new Date(iso);
+    $('savedNote').textContent = 'החישוב נשמר במכשיר · ' + d.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  // Restore last calculation
+  (function restore() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved) return;
+      fillForm(saved);
+      if (!validate(saved)) {
+        render(saved, calculate(toIls(saved)));
+        if (saved.savedAt) showSaved(saved.savedAt);
+      }
+    } catch (_) {}
+  })();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
